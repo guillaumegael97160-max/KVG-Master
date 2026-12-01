@@ -4,14 +4,31 @@ android {
     namespace 'com.laboratoirekvg.master'
     compileSdk 35
     defaultConfig {
-        applicationId 'com.laboratoirekvg.master'
+        applicationId 'com.laboratoirekvg.master.alertes'
         minSdk 24
         targetSdk 34
-        versionCode 21
-        versionName '2.1.0-blackgold'
+        versionCode 22
+        versionName '2.2.0'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+}
+
+// BlackGold's original slideshow is stored as Base64 in the repository.
+def slidesDir = layout.buildDirectory.dir('generated/kvg-slides')
+def prepareSlides = tasks.register('prepareKvgSlides') {
+    inputs.dir(rootProject.file('assets')); outputs.dir(slidesDir)
+    doLast {
+        def output = new File(slidesDir.get().asFile, 'drawable-nodpi')
+        output.mkdirs()
+        rootProject.fileTree('assets').matching { include 'intro_*.webp.b64' }.each { source ->
+            new File(output, source.name - '.b64').bytes = source.text.trim().decodeBase64()
+        }
+    }
+}
+if (!file('src/main/res/drawable-nodpi/intro_0.webp').isFile()) {
+    android.sourceSets.main.res.srcDir(slidesDir)
+    tasks.named('preBuild').configure { dependsOn prepareSlides }
 }

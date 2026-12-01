@@ -3,15 +3,18 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.DOWNLOAD_WITHOUT_NOTIFICATION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <application
-        android:label="Laboratoire KVG MASTER"
+        android:label="KVG Master · Alertes"
         android:theme="@style/KvgBlackGold"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:allowBackup="false"
         android:usesCleartextTraffic="false"
         android:supportsRtl="true">
-        <activity android:name=".MainActivity" android:configChanges="keyboardHidden|orientation|screenSize"
+        <service android:name="com.laboratoirekvg.master.AlertSyncJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true" />
+        <activity android:name="com.laboratoirekvg.master.MainActivity" android:configChanges="keyboardHidden|orientation|screenSize"
             android:exported="true" android:launchMode="singleTop">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

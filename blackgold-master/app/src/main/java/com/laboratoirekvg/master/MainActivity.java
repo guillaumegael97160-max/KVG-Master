@@ -44,9 +44,8 @@ import android.text.InputType;
 public class MainActivity extends Activity {
     private static final String SETTINGS = "kvg_master_black_gold_settings";
     private static final String URL_KEY = "kvg_master_exec_url";
-    // Intentionally blank until the owner supplies the confirmed KVG MASTER deployment URL.
-    // Never insert an /exec URL from KVG Vendeuses, Gestion, Martinique, or old builds here.
-    private static final String CONFIRMED_MASTER_URL = "";
+    private static final String CONFIRMED_MASTER_URL = AndroidAlerts.ENDPOINT + "?portail=direction";
+    private AlertSettings alertSettings;
     private static final int PICK_FILE = 902;
     private static final int GOLD = Color.rgb(214, 176, 91);
     private static final int BLACK = Color.rgb(6, 6, 6);
@@ -76,6 +75,8 @@ public class MainActivity extends Activity {
         enableFullScreen();
         currentMasterUrl = getSharedPreferences(SETTINGS, MODE_PRIVATE)
                 .getString(URL_KEY, CONFIRMED_MASTER_URL);
+        alertSettings = new AlertSettings(this);
+        AndroidAlerts.channel(this);
         createScreen();
         buildWebView();
         if (isValidMasterUrl(currentMasterUrl)) startMasterSite();
@@ -153,6 +154,16 @@ public class MainActivity extends Activity {
                 Gravity.TOP | Gravity.RIGHT);
         refreshPos.rightMargin = dp(2);
         bar.addView(refreshButton, refreshPos);
+        Button alerts = new Button(this);
+        alerts.setText("Alertes");
+        alerts.setContentDescription("Notifications Android KVG Master");
+        alerts.setTextSize(12);
+        alerts.setTextColor(GOLD);
+        alerts.setBackgroundColor(Color.TRANSPARENT);
+        FrameLayout.LayoutParams alertPos = new FrameLayout.LayoutParams(dp(82), dp(40), Gravity.TOP | Gravity.RIGHT);
+        alertPos.rightMargin=dp(45);
+        bar.addView(alerts,alertPos);
+        alerts.setOnClickListener(v -> alertSettings.show());
         refreshButton.setOnClickListener(v -> refreshSite());
         refreshButton.setOnLongClickListener(v -> { showMasterUrlSetup(); return true; });
 
@@ -243,6 +254,17 @@ public class MainActivity extends Activity {
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
 
         webView.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onJsPrompt(WebView view, String url, String message, String value, android.webkit.JsPromptResult result) {
+                String host=Uri.parse(url).getHost();
+                boolean googleFrame="script.google.com".equals(host) || "script.googleusercontent.com".equals(host)
+                        || (host!=null && host.endsWith("-script.googleusercontent.com"));
+                if (googleFrame && AndroidAlerts.PAIR_PROMPT.equals(message) && value!=null && value.matches("[A-F0-9]{16}")) {
+                    result.cancel();
+                    alertSettings.confirm(value);
+                    return true;
+                }
+                return super.onJsPrompt(view,url,message,value,result);
+            }
             @Override public void onProgressChanged(WebView view, int progress) {
                 progressBar.setProgress(progress);
                 progressBar.setVisibility(progress >= 100 ? View.GONE : View.VISIBLE);
@@ -513,7 +535,17 @@ public class MainActivity extends Activity {
         super.onResume();
         enableFullScreen();
         if (webView != null) webView.onResume();
+        if (AndroidAlerts.paired(this)) {
+            AndroidAlerts.schedule(this);
+            if (System.currentTimeMillis()-AndroidAlerts.prefs(this).getLong("last",0)>60_000L)
+                AndroidAlerts.IO.execute(()->{try{AndroidAlerts.poll(getApplicationContext());}catch(Exception ignored){}});
+        }
     }
+    @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results){
+        super.onRequestPermissionsResult(code,permissions,results);
+        if(code==812 && alertSettings!=null)alertSettings.granted();
+    }
+
     @Override protected void onPause() {
         if (webView != null) webView.onPause();
         super.onPause();
