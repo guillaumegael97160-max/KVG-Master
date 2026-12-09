@@ -17,3 +17,16 @@ jobs:
           path: |
             tickets/out/coffres-aligne.apk
             tickets/out/apksigner.jar
+      - name: Autoriser KVM pour le test Android
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvg-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Vérifier l’ouverture sur Android 13
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: bash tickets/smoke-android.sh
