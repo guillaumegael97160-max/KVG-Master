@@ -1,0 +1,19 @@
+name: Compiler KVG Coffres
+on:
+  push:
+    branches: ['codex/coffres-tickets']
+    paths: ['tickets/**', '.github/workflows/coffres-tickets.yml']
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash tickets/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coffres-pour-signature
+          path: |
+            tickets/out/coffres-aligne.apk
+            tickets/out/apksigner.jar
