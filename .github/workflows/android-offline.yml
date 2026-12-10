@@ -1,0 +1,27 @@
+name: Outils de compilation Android hors ligne
+on:
+  push:
+    branches: ['build/android-offline-resources']
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Préparer les outils de compilation pour le poste de travail
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p outils
+          curl -fsSL --retry 3 'https://github.com/iBotPeaches/Apktool/releases/download/v2.11.1/apktool_2.11.1.jar' -o outils/apktool.jar
+          cp "$ANDROID_HOME/platforms/android-35/android.jar" outils/
+          cp "$ANDROID_HOME/build-tools/35.0.0/lib/d8.jar" outils/
+          cp "$ANDROID_HOME/build-tools/35.0.0/zipalign" outils/
+          curl -fsSL --retry 3 'https://dl.google.com/dl/android/maven2/androidx/webkit/webkit/1.12.1/webkit-1.12.1.aar' -o /tmp/webkit.aar
+          unzip -p /tmp/webkit.aar classes.jar > outils/webkit.jar
+          java -jar outils/apktool.jar --version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-local
+          path: outils
+          retention-days: 1
